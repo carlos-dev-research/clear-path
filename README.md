@@ -2,7 +2,14 @@
 
 Live disruption map, built by an AI agent. A scheduled agent scans an area zone by zone with **Tavily**, **Claude** extracts structured events, and a conflation pipeline merges reports from many sources into scored events on a **Leaflet + OpenStreetMap** map that updates every 3 seconds.
 
-Demo case: G20 Summit road closures in Miami-Dade (Dec 10–16, 2026). How it works, step by step: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Full design: [SPEC.md](SPEC.md).
+Demo case: G20 Summit road closures in Miami-Dade (Dec 10–16, 2026).
+
+| Doc | For |
+|---|---|
+| [SPEC.md](SPEC.md) | **Source of truth:** every rule, number, schema and endpoint |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagrams of the flow, linking to SPEC |
+| [DEMO.md](DEMO.md) | Demo script (acceptance test) and how the media are recorded |
+| [REPRODUCE.md](REPRODUCE.md) | Versions, smoke test and risks for running it later |
 
 ## Demo
 
@@ -13,8 +20,6 @@ Demo case: G20 Summit road closures in Miami-Dade (Dec 10–16, 2026). How it wo
 | Landing page | After 4 zones | A closure and its sources |
 |---|---|---|
 | ![](docs/media/01-landing.png) | ![](docs/media/07-after-zone-4.png) | ![](docs/media/sample-popup.png) |
-
-The demo script and acceptance test are in [DEMO.md](DEMO.md). `bun run capture` records screenshots, a video and a GIF into [docs/media/](docs/media/). To run from a fresh clone, with pinned versions, a smoke test and known risks, see [REPRODUCE.md](REPRODUCE.md).
 
 ## Run it
 
@@ -44,15 +49,6 @@ Without a key, locations come from free Nominatim, which can't find intersection
 3. **APIs & Services → Credentials → Create credentials → API key.**
 4. Edit the key: **API restrictions → Restrict key → Geocoding API**. Leave application restrictions as **None** (the key is used by the server, not the browser).
 5. Put it in `.env` as `GOOGLE_MAPS_API_KEY=...` and restart `bun run dev`.
-
-## How it works
-
-```
-Discover (Tavily) → Extract (Claude, structured outputs) → Geocode (Google, or Nominatim fallback; cached)
-  → Conflate (300 m or same road + cross street) → Score (noisy-OR × recency) → Lifecycle → Publish (changes log)
-```
-
-Claude never outputs coordinates. All geometry comes from the geocoder, checked against the area bbox.
 
 ---
 
