@@ -217,6 +217,7 @@ All lookups are cached in `geocode_cache` (keyed on provider + normalized query 
 - **Never** trust coordinates produced by the LLM.
 - Reject any result outside the area `bbox`.
 - Reject Google street addresses whose house number is a route number from the query ("SR 826 & NW 36th St" → "826 NW 36th St").
+- Numbered streets repeat in every quadrant: a cross street with no quadrant takes the road's (`NW 41st St & 94th Ave` → `NW 94th Ave`), and an intersection result naming a queried street in another quadrant (`SW 41st St`) is rejected, cached rows included.
 - Stretch: an Overpass API intersection lookup (find the shared node of two named ways inside the bbox) as a free intersection source when there is no Google key.
 
 ---

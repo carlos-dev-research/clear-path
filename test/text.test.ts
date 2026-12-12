@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { domainOf, normalizeRoad } from "../src/lib/text.ts";
+import { domainOf, normalizeRoad, inheritQuadrant, quadrantConflict } from "../src/lib/text.ts";
 
 const aliases = {
   "sr 836": "dolphin expy", "sr 821": "florida turnpike", "sr 91": "florida turnpike",
@@ -49,5 +49,22 @@ describe("cleanLocationText", () => {
     expect(cleanLocationText("Southeast second Street")).toBe("Southeast 2nd Street");
     expect(cleanLocationText("6200 NW 87th Avenue (designated protest area)")).toBe("6200 NW 87th Avenue");
     expect(cleanLocationText("  ")).toBeNull();
+  });
+});
+
+describe("quadrants", () => {
+  test("a bare numbered cross street borrows the road's quadrant", () => {
+    expect(inheritQuadrant("94th Avenue", "NW 41st Street")).toBe("NW 94th Avenue");
+    expect(inheritQuadrant("94th Avenue", "Northwest 41st Street")).toBe("NW 94th Avenue");
+    expect(inheritQuadrant("SW 94th Avenue", "NW 41st Street")).toBe("SW 94th Avenue");
+    expect(inheritQuadrant("Florida's Turnpike", "NW 41st Street")).toBe("Florida's Turnpike");
+    expect(inheritQuadrant("94th Avenue", "Florida's Turnpike")).toBe("94th Avenue");
+  });
+
+  test("rejects a result naming the same street in another quadrant", () => {
+    const bad = "SW 41st St & SW 94th Ave, Olympia Heights, FL 33165, USA";
+    expect(quadrantConflict(["NW 41st Street", "94th Avenue"], bad)).toBe(true);
+    expect(quadrantConflict(["NW 41st Street", "NW 94th Avenue"], "NW 94th Ave & NW 41st St, Doral, FL")).toBe(false);
+    expect(quadrantConflict(["NW 41st Street", "Florida's Turnpike"], "NW 41st St, Doral, FL, USA")).toBe(false);
   });
 });

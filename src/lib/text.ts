@@ -78,3 +78,32 @@ export function cleanLocationText(s: string | null | undefined): string | null {
     .trim();
   return out || null;
 }
+
+const QUADRANT = /^(nw|ne|sw|se) (\d+ [a-z]+)$/;
+
+/**
+ * Miami-Dade numbered streets repeat in every quadrant, so a bare `94th Avenue` crossing
+ * `NW 41st Street` is ambiguous to a geocoder: borrow the main road's quadrant.
+ */
+export function inheritQuadrant(cross: string, road: string): string {
+  const quad = normalizeRoad(road)?.match(QUADRANT)?.[1];
+  const bare = normalizeRoad(cross);
+  return quad && bare && /^\d+ [a-z]+$/.test(bare) ? `${quad.toUpperCase()} ${cross}` : cross;
+}
+
+/**
+ * True when a geocoder's intersection name ("SW 41st St & SW 94th Ave, Olympia Heights, FL")
+ * names one of the queried numbered streets in a different quadrant: same number, wrong place.
+ */
+export function quadrantConflict(queried: string[], resultName: string): boolean {
+  const want = new Map<string, string>();
+  for (const q of queried) {
+    const m = normalizeRoad(q)?.match(QUADRANT);
+    if (m) want.set(m[2]!, m[1]!);
+  }
+  const head = resultName.split(",")[0] ?? "";
+  return head.split("&").some((part) => {
+    const m = normalizeRoad(part)?.match(QUADRANT);
+    return Boolean(m && want.has(m[2]!) && want.get(m[2]!) !== m[1]);
+  });
+}

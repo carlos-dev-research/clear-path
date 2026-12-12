@@ -2,7 +2,7 @@ import { area, env } from "../config.ts";
 import { db, type ZoneRow } from "../db/index.ts";
 import { bboxAround, inBbox } from "../lib/geo.ts";
 import { logError } from "../lib/log.ts";
-import { cleanLocationText, normalizeRoad } from "../lib/text.ts";
+import { cleanLocationText, inheritQuadrant, normalizeRoad, quadrantConflict } from "../lib/text.ts";
 import { nowIso } from "../lib/time.ts";
 import type { Geometry, LngLat, ObservationLocation, Precision } from "../types.ts";
 
@@ -11,7 +11,7 @@ const NOMINATIM_GAP_MS = 1100; // Nominatim policy is 1 req/s; keep a little mar
 
 type BBox = [number, number, number, number];
 type Level = "intersection" | "place" | "road" | "area";
-interface Hit { point: LngLat; level: Level }
+interface Hit { point: LngLat; level: Level; name?: string | null }
 
 /** Global queue: every Nominatim request in the process waits its turn. */
 class RateLimiter {
@@ -35,15 +35,15 @@ const nominatimQueue = (g.__nominatimQueue ??= new RateLimiter(NOMINATIM_GAP_MS)
 /** A provider returned no usable answer for reasons unrelated to the query: don't cache. */
 class TransientError extends Error {}
 
-interface CacheRow { lat: number | null; lng: number | null; ok: number; created_at: string; level: string | null }
+interface CacheRow { lat: number | null; lng: number | null; ok: number; created_at: string; level: string | null; display_name: string | null }
 
 /** Cached lookup (failures too, retried after 24 h). Transient errors are logged and not cached. */
 async function cached(key: string, provider: string, fetcher: () => Promise<(Hit & { name: string }) | null>): Promise<Hit | null> {
   const fullKey = `${provider}:${key}`;
-  const hit = db.query<CacheRow, [string]>("SELECT lat, lng, ok, created_at, level FROM geocode_cache WHERE query = ?").get(fullKey);
+  const hit = db.query<CacheRow, [string]>("SELECT lat, lng, ok, created_at, level, display_name FROM geocode_cache WHERE query = ?").get(fullKey);
   if (hit && (hit.ok || Date.now() - Date.parse(hit.created_at) < FAILURE_RETRY_MS)) {
     return hit.ok && hit.lat !== null && hit.lng !== null
-      ? { point: [hit.lng, hit.lat], level: (hit.level as Level | null) ?? "place" }
+      ? { point: [hit.lng, hit.lat], level: (hit.level as Level | null) ?? "place", name: hit.display_name }
       : null;
   }
   let res: (Hit & { name: string }) | null;
@@ -175,11 +175,14 @@ export async function geocode(loc: ObservationLocation, zone: ZoneRow): Promise<
   const pt = (c: LngLat, precision: Precision): Located => ({ geometry: { type: "Point", coordinates: c }, precision });
 
   // Nominatim has no intersection search, so without Google we go straight to the road.
-  const intersection = async (r: string, c: string): Promise<Hit | null> => {
-    const known = findInterchange(r, c);
+  const intersection = async (r: string, rawCross: string): Promise<Hit | null> => {
+    const known = findInterchange(r, rawCross);
     if (known) return { point: known, level: "intersection" };
     if (!useGoogle()) return null;
+    const c = inheritQuadrant(rawCross, r);
     const h = await google(`${r} & ${c}, ${suffix}`);
+    // Checked on cached rows too, so a wrong-quadrant answer cached earlier stops being used.
+    if (h?.name && quadrantConflict([r, c], h.name)) return null;
     return h && h.level === "intersection" ? h : null;
   };
   const placeLookup = (p: string) => (useGoogle() ? google(`${p}, ${suffix}`) : nominatim(`${p}, ${suffix}`, area.bbox, "place"));
