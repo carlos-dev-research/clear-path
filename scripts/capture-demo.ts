@@ -8,7 +8,8 @@
  *
  * Starts its own server on a fresh database (data/demo.db) and port 3100, so your own
  * map in data/clearpath.db is never touched. Spends real Tavily / Claude / Google credits.
- * Writes screenshots, demo.mp4 and demo.gif to docs/media/ (OUT to change). Needs ffmpeg.
+ * Writes screenshots, sample-popup.png, demo.mp4, demo-map.mp4 and demo.gif to docs/media/
+ * (OUT to change). Needs ffmpeg.
  */
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";

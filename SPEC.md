@@ -45,7 +45,7 @@ TAVILY_API_KEY=
 CLAUDE_MODEL=claude-haiku-5-5
 AREA=miami-dade                       # loads config/areas/<AREA>.json
 PORT=3000
-SCAN_INTERVAL_SEC=20                  # time between agent ticks
+SCAN_INTERVAL_SEC=20                  # pause between the end of one run and the next tick
 MAX_TAVILY_CALLS_PER_RUN=4
 TAVILY_DAILY_CREDIT_CAP=1500          # hard stop to protect hackathon credits
 GOOGLE_MAPS_API_KEY=                  # optional; enables Google geocoding
@@ -111,8 +111,11 @@ An observation `o` matches an existing event `e` if all of the following hold:
 
 If several events match, pick the nearest. On merge:
 - Widen the time window only when the new source has an equal or higher weight.
-- Re-geocode if the new observation has a more precise location (segment beats point, and point beats area).
+- Take the new geometry if it is more precise (segment > intersection = place > road > approx).
+- Take the new title and summary only if the new source's weight is strictly higher; severity keeps the max.
 - Recompute the confidence and append a `changes` row of type `updated`.
+
+Only non-expired events are candidates. `approx` locations (zone centers) never match by distance, only by road and cross key.
 
 **Road name normalization** (`lib/text.ts`): lowercase, expand or collapse `St/Street`, `Ave/Avenue`, `NW/Northwest`, `SR 836/Dolphin Expressway`, `Turnpike/Florida's Turnpike/SR 821/SR 91`, and strip ordinal suffixes. Aliases live in the area config.
 
@@ -121,8 +124,10 @@ If several events match, pick the nearest. On merge:
 | Status | Rule |
 |---|---|
 | `scheduled` | `starts_at > now` |
-| `active` | `starts_at ≤ now < ends_at`, or no `ends_at` and `last_confirmed_at > now - TTL` |
-| `expired` | `ends_at ≤ now`, or (no `ends_at` and not reconfirmed within `TTL = 12h`) |
+| `active` | `starts_at ≤ now < ends_at`, or no `ends_at` and `max(last_confirmed_at, starts_at) > now - TTL` |
+| `expired` | `ends_at ≤ now`, or (no `ends_at` and more than `TTL = 12h` past both the last confirmation and the start) |
+
+Counting the TTL from the start as well keeps a closure announced days ahead from expiring the moment it begins.
 
 A lifecycle sweep runs at the start of every scheduler tick and emits `changes` rows when a status flips. This is what makes the map change live, even on ticks with no new data.
 
@@ -154,6 +159,7 @@ Each area is defined in `config/areas/<area>.json`, which is what makes the proj
     { "id": "countywide",  "name": "Miami-Dade highways (I-95, Turnpike, SR 836, US-1)", "center": [25.7617, -80.1918], "radiusKm": 30, "priority": 2 }
   ],
   "queryTemplates": [
+    "{zone} G20 summit road closures",
     "{zone} road closures",
     "{zone} lane closures detour",
     "{zone} street flooding",
@@ -175,20 +181,21 @@ Each zone may also set `"city"` (e.g. `"Miami"` for the airport zone), used in g
 
 ## 6. Scheduler & zone picker
 
-- On start, the scheduler loop runs every `SCAN_INTERVAL_SEC`. A lock ensures only one run at a time.
-- **Seeding the general map:** `bun run seed` scans **every zone once** to build the initial map. During `dev`, if the DB is empty, the scheduler seeds automatically before switching to rotation.
+- On start, the scheduler ticks; after each tick's run ends it waits `SCAN_INTERVAL_SEC` before the next. A lock ensures only one run at a time. A run takes about 30–60 s.
+- **Seeding the general map:** `bun run seed` scans **every zone once** to build the initial map. During `dev`, while any zone has never been scanned, the scheduler waits only 1 s between runs, so the map builds in roughly 5–10 minutes, then switches to rotation.
 - **Each tick:**
   1. Run the lifecycle sweep (§4.4).
   2. Pick a zone with `score = priority × minutes_since_last_scan × (1 + 0.1·random)` and take the max. Never-scanned zones win first.
-  3. Run discovery with up to `MAX_TAVILY_CALLS_PER_RUN` Tavily calls:
-     - 1 call per selected query template (rotate templates across runs using `scan_count`)
-     - `topic: "news"` or `"general"`, `timeRange: "week"`, `maxResults: 5`
-     - alternate between `includeDomains: authoritativeDomains` and unrestricted calls
-  4. Optional: call `tavily.extract` on up to 3 new high-authority URLs whose snippet mentions closure, detour or timing keywords.
+  3. Run discovery with up to `MAX_TAVILY_CALLS_PER_RUN` Tavily calls, keeping one for extract (default 4 → 3 searches):
+     - 1 search per selected query template (rotate templates across runs using `scan_count`)
+     - `timeRange: "week"`, `maxResults: 5`
+     - alternate between `includeDomains: authoritativeDomains` (with `topic: "general"`) and unrestricted calls (`topic: "news"`)
+     - a page already processed with the same `content_hash` is skipped, but its `fetched_at` is refreshed (this keeps it current for scoring, §4.2)
+  4. Optional: call `tavily.extract` on up to 3 new URLs with domain weight ≥ 0.8 whose snippet mentions closure, detour or timing keywords.
   5. Pipeline: Extract → Geocode → Conflate → Score → Publish.
   6. Write a `runs` row with counts and any errors. The UI shows it in the activity feed.
 - **Budget guard:** estimate Tavily credits per call (check current Tavily pricing docs) and store a daily total in the `budget` table. When `TAVILY_DAILY_CREDIT_CAP` is reached, the scheduler pauses discovery but keeps the lifecycle sweeps running.
-- **Errors:** a failing source or observation is logged and skipped. It never kills the run, and the scheduler never crashes the server.
+- **Errors:** a failing source or observation is logged and skipped. It never kills the run, and the scheduler never crashes the server. A source is marked processed (its real `content_hash` stored) only after its observations are saved, so an interrupted or failed run retries it. A zone whose run fails still counts as scanned, so one broken zone can't stall the rotation.
 
 ---
 
@@ -201,7 +208,7 @@ All lookups are cached in `geocode_cache` (keyed on provider + normalized query 
 | Step | Input | Method |
 |---|---|---|
 | 1 | Cache hit | Return |
-| 2 | Segment: `road` from `cross_from` to `cross_to` | Geocode each intersection (step 3), then build a LineString from the two points |
+| 2 | Segment: `road` from `cross_from` to `cross_to` | Geocode each intersection (step 3), then build a LineString from the two points. If only one end resolves, use it as an `intersection` point |
 | 3 | Intersection `road & cross` | First the area file's `interchanges` (matched by normalized road names, either order; "SR 826 Palmetto Expressway" tries both parts). Else Google `"<road> & <cross>, <city>, FL"`, accepted only if Google returns type `intersection` |
 | 4 | Place name (venue, address, airport, neighborhood) | Google, or Nominatim `q="<place>, <city>, FL"` bounded. A Google neighborhood match gives `precision="approx"` at that neighborhood's center |
 | 5 | Road only | Google, or Nominatim road in the zone `viewbox`. The point is flagged `precision="road"` |
@@ -216,8 +223,8 @@ All lookups are cached in `geocode_cache` (keyed on provider + normalized query 
 
 ## 8. Claude extraction
 
-- **Call:** `messages.create` with `model: CLAUDE_MODEL` and `output_config: { effort: "medium", format: { type: "json_schema", schema } }`. Forced `tool_choice` is not used: it returns 400 on Claude Opus 5.5. Models that support it also send server-side refusal fallbacks (`fallbacks: "default"`). The default model is `claude-haiku-5-5`.
-- **Batching:** up to 5 sources per call, each tagged with a `source_id`.
+- **Call:** `beta.messages.create` (beta for the fallbacks option) with `model: CLAUDE_MODEL` and `output_config: { effort: "medium", format: { type: "json_schema", schema } }`. Forced `tool_choice` is not used: it returns 400 on Claude Opus 5.5. Models that support it also send server-side refusal fallbacks (`fallbacks: "default"`). The default model is `claude-haiku-5-5`.
+- **Batching:** up to 5 sources per call, each tagged with a `source_id`. A batch that errors (or stops on `refusal` / `max_tokens`) is logged, and its sources are retried on the next run.
 - **System prompt must include:** today's date and time in the area timezone, area name and bbox, optional `focus`, and these rules:
   - Only extract **concrete, location-specific** disruptions. Skip generic advice.
   - Resolve relative dates ("Monday") against the article's publish date, falling back to today.
@@ -313,7 +320,8 @@ CREATE TABLE IF NOT EXISTS runs (
 
 CREATE TABLE IF NOT EXISTS geocode_cache (
   query TEXT PRIMARY KEY, lat REAL, lng REAL, display_name TEXT,
-  provider TEXT, ok INTEGER NOT NULL, created_at TEXT NOT NULL
+  provider TEXT, ok INTEGER NOT NULL, created_at TEXT NOT NULL,
+  level TEXT                          -- intersection | place | road | area: what the provider actually matched
 );
 
 CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, tavily_credits REAL NOT NULL DEFAULT 0);
@@ -332,12 +340,12 @@ Enable `PRAGMA journal_mode = WAL;` so the API can read while the scheduler writ
 | Method & path | Returns |
 |---|---|
 | `GET /api/health` | `{ ok, model, area, fixtures }` |
-| `GET /api/area` | Area config (bbox, center, zoom, zones with `last_scanned_at`) |
+| `GET /api/area` | Area config (bbox, center, zoom, zones with `last_scanned_at`) plus `scanning`, the zone being scanned now |
 | `GET /api/events?status=active,scheduled` | GeoJSON `FeatureCollection`. Each feature's properties include the event fields plus `confidenceLabel` |
 | `GET /api/events/:id` | The event plus its observations and sources (url, domain, title, evidence) |
 | `GET /api/changes?since=<cursor>` | `{ cursor, events: Feature[] }`, the latest state of every event changed after the cursor (max 200) |
-| `GET /api/runs?limit=15` | Recent runs for the activity feed, including the current `running` one |
-| `POST /api/scan` `{ zoneId? }` | Triggers an immediate run. Returns `{ runId }` (409 if a run is already in progress) |
+| `GET /api/runs?limit=15` | `{ runs, current }`: recent runs for the activity feed (including the `running` one) and the current run and zone ids |
+| `POST /api/scan` `{ zoneId? }` | Triggers an immediate run. Returns `{ runId }` (409 if a run is already in progress, 400 for an unknown zone) |
 | `POST /api/ask` `{ question }` | **Stretch:** "Can I get from X to Y Monday 4 PM?" returns `{ verdict: "go"|"caution"|"avoid", reasons[], eventIds[] }`, answered from DB events only |
 
 ---
@@ -381,47 +389,56 @@ Enable `PRAGMA journal_mode = WAL;` so the API can read while the scheduler writ
 clear-path/
 ├─ CLAUDE.md
 ├─ SPEC.md
-├─ README.md
+├─ README.md               # quick start + demo GIF
+├─ DEMO.md                 # demo script (acceptance test) + how media are recorded
+├─ REPRODUCE.md            # fresh-clone steps, pinned versions, smoke test, risks
 ├─ .env.example
 ├─ package.json
 ├─ tsconfig.json
+├─ bunfig.toml             # test preload (in-memory DB, no scheduler)
 ├─ config/areas/miami-dade.json
 ├─ src/
-│  ├─ server.ts            # Hono app, static files, starts scheduler
-│  ├─ config.ts            # env + area loader (validated)
+│  ├─ server.ts            # Hono app, static files (/media from docs/media), starts scheduler
+│  ├─ config.ts            # env + area loader (zod-validated)
+│  ├─ types.ts             # Observation, Event, Zone, Area…
 │  ├─ db/
 │  │  ├─ schema.sql
 │  │  └─ index.ts          # bun:sqlite connection, migrations, typed queries
 │  ├─ agent/
-│  │  ├─ scheduler.ts      # loop, lock, budget guard, seeding
+│  │  ├─ scheduler.ts      # loop, lock, seeding
 │  │  ├─ zone-picker.ts
-│  │  ├─ discover.ts       # Tavily search/extract + fixtures
-│  │  ├─ extract.ts        # Claude tool-use extraction + validation
-│  │  ├─ geocode.ts        # chain, 1 req/s queue, cache
-│  │  ├─ conflate.ts       # match + merge
+│  │  ├─ discover.ts       # Tavily search/extract + budget guard
+│  │  ├─ extract.ts        # Claude structured-output extraction + zod validation
+│  │  ├─ geocode.ts        # interchanges → Google / Nominatim (1 req/s queue), cache
+│  │  ├─ conflate.ts       # match + merge rules
 │  │  ├─ score.ts          # noisy-OR confidence
 │  │  ├─ lifecycle.ts      # status sweep
 │  │  └─ pipeline.ts       # orchestrates one run
 │  ├─ api/routes.ts
 │  └─ lib/
 │     ├─ geo.ts            # haversine, point-to-segment distance, bbox check
-│     ├─ text.ts           # road-name normalization
+│     ├─ text.ts           # road-name normalization, location-text cleanup
 │     ├─ time.ts           # tz helpers
+│     ├─ fixtures.ts       # record/replay wrapper for Tavily and Claude
 │     └─ log.ts
 ├─ public/
-│  ├─ index.html
+│  ├─ index.html           # landing page (+ landing.css)
+│  ├─ map.html             # the live map
 │  ├─ app.js
-│  └─ styles.css
+│  ├─ styles.css
+│  ├─ favicon.svg
+│  └─ img/                 # logo and illustrations
 ├─ scripts/
-│  ├─ seed.ts              # scan all zones once
-│  └─ reset-db.ts
-├─ fixtures/               # recorded responses (committed for demo)
-├─ data/                   # clearpath.db (gitignored)
-└─ test/
-   ├─ score.test.ts
-   ├─ conflate.test.ts
-   ├─ text.test.ts
-   └─ zone-picker.test.ts
+│  ├─ seed.ts              # scan all zones once (--zone, --dry)
+│  ├─ reset-db.ts
+│  └─ capture-demo.ts      # records screenshots, video and GIF into docs/media
+├─ docs/
+│  ├─ ARCHITECTURE.md
+│  ├─ ClearPath-landing.pdf
+│  └─ media/               # demo screenshots, demo.mp4, demo-map.mp4, demo.gif
+├─ fixtures/               # recorded responses (FIXTURES=record); none committed yet
+├─ data/                   # clearpath.db, demo.db (gitignored)
+└─ test/                   # setup.ts + score, conflate, text, zone-picker, lifecycle, geocode tests
 ```
 
 **package.json scripts:**
@@ -432,12 +449,13 @@ clear-path/
   "start": "bun run src/server.ts",
   "seed": "bun run scripts/seed.ts",
   "reset": "bun run scripts/reset-db.ts",
+  "capture": "bun run scripts/capture-demo.ts",
   "test": "bun test",
   "typecheck": "bunx tsc --noEmit"
 }
 ```
 
-**Dependencies:** `hono`, `@anthropic-ai/sdk`, `@tavily/core`, and optionally `zod`. Dev dependencies: `typescript`, `@types/bun`.
+**Dependencies:** `hono` (v4), `@anthropic-ai/sdk`, `@tavily/core`, `zod`. Dev dependencies: `typescript`, `@types/bun`, `playwright` (demo capture only).
 
 ---
 

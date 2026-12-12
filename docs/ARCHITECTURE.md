@@ -25,7 +25,7 @@ flowchart LR
         N["County, DOT, police and<br/>local news pages"]
     end
     subgraph Server["ClearPath server (Bun)"]
-        S["Scheduler<br/>every 20 s"] --> P["Pipeline"]
+        S["Scheduler<br/>20 s between runs"] --> P["Pipeline"]
         P --> DB[("SQLite<br/>data/clearpath.db")]
         A["HTTP API (Hono)"] --> DB
     end
@@ -39,7 +39,7 @@ flowchart LR
 Three things happen at the same time:
 
 1. **Building:** on first start, the agent scans every zone of the area once.
-2. **Updating:** after that, it rescans one zone every 20 seconds, most stale and most important first, and expires closures whose time has passed.
+2. **Updating:** after that, it rescans one zone at a time, most stale and most important first, pausing 20 seconds between runs (a run itself takes 30–60 s), and expires closures whose time has passed.
 3. **Serving:** the browser asks the server every 3 seconds "what changed since last time?" and animates only those events.
 
 ---
@@ -64,7 +64,7 @@ The area itself (Miami-Dade) is pure configuration: [`config/areas/miami-dade.js
 
 ## 1. Building the map
 
-The map starts empty. On the first `bun run dev` (or with `bun run seed`), the scheduler scans every zone once, about 1 second apart, highest priority first (Doral, the airport and Downtown before the suburbs).
+The map starts empty. On the first `bun run dev` (or with `bun run seed`), the scheduler scans every zone once, highest priority first (Doral, the airport and Downtown before the suburbs), with only 1 second between runs. With 10 zones at 30–60 s each, the full map takes roughly 5–10 minutes.
 
 Each scan of a zone is one **run** of the pipeline:
 
@@ -83,7 +83,7 @@ flowchart TD
 
 | Step | What happens | Code |
 |---|---|---|
-| 1. Discover | Builds 3 searches from the zone's name and query templates (e.g. "Doral G20 summit road closures"). Every other search is limited to trusted domains. Articles already processed with identical text are skipped. For up to 3 trusted articles that mention times or closures, it fetches the full page text. | [`discover.ts`](../src/agent/discover.ts) |
+| 1. Discover | Builds 3 searches from the zone's name and query templates (e.g. "Doral G20 summit road closures"). Every other search is limited to trusted domains. Articles already processed with identical text are skipped, but their "last seen" time is refreshed. For up to 3 trusted articles that mention times or closures, it fetches the full page text. | [`discover.ts`](../src/agent/discover.ts) |
 | 2. Extract | Sends up to 5 articles per request to Claude, which returns a list of **observations**: type, title, summary, severity, location *in words*, start/end time, and a short evidence quote. Invalid items are dropped. | [`extract.ts`](../src/agent/extract.ts) |
 | 3. Geocode | Turns the location words into a point or a line (see [Geocoding](#google-geocoding)). | [`geocode.ts`](../src/agent/geocode.ts) |
 | 4. Conflate | Decides whether the observation describes an event that is already on the map (see below). | [`conflate.ts`](../src/agent/conflate.ts) |
@@ -100,7 +100,9 @@ Three TV stations writing about the same Turnpike closure should be **one** even
    - **distance:** less than 300 m apart (point to point, or point to line), or
    - **name:** the same road and cross street after normalization, so `NW 36th St`, `Northwest 36 Street` and `N.W. 36th St.` all become `nw 36 st`, and `SR 821` becomes `florida turnpike`.
 
-If several events match, the nearest wins.
+If several events match, the nearest wins. Expired events are never matched, and approximate locations (zone centers) match only by name, never by distance.
+
+On a merge, the event keeps its best geometry, widens its time window only if the new source is at least as trusted as its current best, and takes the new wording only from a more trusted source.
 
 ### Confidence
 
@@ -134,7 +136,7 @@ sequenceDiagram
     participant Z as Zone picker
     participant P as Pipeline
     participant DB as SQLite
-    loop every SCAN_INTERVAL_SEC (20 s)
+    loop each tick, then wait SCAN_INTERVAL_SEC (20 s)
         S->>L: expire / activate events whose time came
         L->>DB: status flips + changes rows
         S->>Z: which zone next?
@@ -144,11 +146,11 @@ sequenceDiagram
     end
 ```
 
-- **Lifecycle:** each event is `scheduled` (starts in the future), `active`, or `expired` (its end time passed, or it has no end time and nobody reconfirmed it for 12 hours). The sweep runs at every tick, so a closure disappears from the map shortly after it ends, even if no new article mentions it.
+- **Lifecycle:** each event is `scheduled` (starts in the future), `active`, or `expired` (its end time passed, or it has no end time and 12 hours have passed since both its start and its last confirmation). The sweep runs at every tick, so a closure disappears from the map shortly after it ends, even if no new article mentions it.
 - **Zone picker:** `priority × minutes since last scan × small random jitter`. Doral (priority 3) gets rescanned about three times as often as Kendall (priority 1).
 - **One run at a time:** a lock prevents overlapping runs. **Scan now** in the UI (or `POST /api/scan`) starts a run immediately, or returns 409 if one is already running.
 - **Budget guard:** every Tavily call adds to a daily credit counter. At `TAVILY_DAILY_CREDIT_CAP` the scheduler stops searching (runs show `skipped_budget`) but keeps expiring old events.
-- **Failures don't stop it:** a bad article, a failed Claude request or a failed lookup is logged and skipped. An article is only marked as processed after its events are saved, so an interrupted run retries it.
+- **Failures don't stop it:** a bad article, a failed Claude request or a failed lookup is logged and skipped. An article is only marked as processed after its events are saved, so an interrupted run retries it. A zone whose run fails still counts as scanned, so the rotation moves on.
 
 ---
 
@@ -275,5 +277,5 @@ Times are stored in UTC and shown in Miami time (`America/New_York`).
 - **Never trust coordinates from the LLM:** all geometry comes from the geocoder or the interchange list, inside the area's bounding box.
 - **Prompt injection:** article text is marked as untrusted data, and Claude's output is schema-validated before use.
 - **Secrets** come only from `.env`, which is git-ignored. Keys are never logged; Google request URLs, which contain the key, are never printed.
-- **Demo without network:** `FIXTURES=record bun run dev` saves every Tavily and Claude response to `fixtures/`; `FIXTURES=replay bun run dev` replays them with no calls to either service.
-- **Limits:** this is a hackathon prototype. There is no authentication, it runs on localhost only, and the map can be incomplete or wrong. Always confirm with official sources before travelling.
+- **Demo without Tavily or Claude:** `FIXTURES=record bun run dev` saves every Tavily and Claude response to `fixtures/`; `FIXTURES=replay bun run dev` replays them with no calls to either service. Map tiles and geocoding still need internet. No fixtures are committed yet.
+- **Limits:** this is a hackathon prototype. There is no authentication, it runs on localhost only, and the map can be incomplete or wrong. Always confirm with official sources before traveling.

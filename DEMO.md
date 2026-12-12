@@ -1,6 +1,6 @@
 # DEMO.md: demo script (acceptance test)
 
-Setup: build the map first (`bun run reset && bun run dev`, then wait until every zone in the activity feed shows ✅, about 5 minutes), and keep the server running. Open http://localhost:3000 and click **Open the live map** (or go straight to http://localhost:3000/map.html).
+Setup: build the map first (`bun run reset && bun run dev`, then wait until every zone in the activity feed shows ✅, about 5–10 minutes), and keep the server running. Open http://localhost:3000 and click **Open the live map** (or go straight to http://localhost:3000/map.html).
 
 ---
 
@@ -38,7 +38,7 @@ Setup: build the map first (`bun run reset && bun run dev`, then wait until ever
 ## Recording the demo media
 
 ```bash
-bun run capture              # ~3 minutes; spends about 16 Tavily credits plus a little Claude and Google
+bun run capture              # 3–4 minutes; spends about 16 Tavily credits (4 per zone) plus a little Claude and Google
 bun run capture --zones 6    # scan more zones before stopping
 ```
 

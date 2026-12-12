@@ -24,14 +24,15 @@ bun install
 bun run dev               # http://localhost:3000 (landing page) and /map.html (the map)
 ```
 
-On first start the agent seeds the map by scanning every zone once (about 1 s apart), then rotates zones every `SCAN_INTERVAL_SEC`.
+On first start the agent seeds the map by scanning every zone once, with 1 s between runs (about 5–10 minutes for all 10 zones). After that it rescans one zone at a time, waiting `SCAN_INTERVAL_SEC` (20 s) between runs.
 
 | Command | What it does |
 |---|---|
 | `bun run seed` | Scan every zone once (`--zone doral` for one, `--dry` to print observations without writing events) |
 | `bun run reset` | Delete the local database |
 | `bun test` / `bun run typecheck` | Unit tests / strict type check |
-| `FIXTURES=record bun run dev` | Save Tavily and Claude responses to `fixtures/` |
+| `bun run capture` | Record the demo screenshots, video and GIF (see [DEMO.md](DEMO.md)) |
+| `FIXTURES=record bun run dev` | Save Tavily and Claude responses to `fixtures/` (none committed yet) |
 | `FIXTURES=replay bun run dev` | Demo from `fixtures/` with no Tavily or Claude calls |
 
 ## Google geocoding (optional, recommended)
