@@ -7,6 +7,8 @@ import { log } from "./lib/log.ts";
 
 const app = new Hono();
 app.route("/api", api);
+// Demo screenshots and video live in docs/media for the README; the landing page shows them too.
+app.use("/media/*", serveStatic({ root: "./docs" }));
 app.use("/*", serveStatic({ root: "./public" }));
 
 if (!env.anthropicKey || !env.tavilyKey) {

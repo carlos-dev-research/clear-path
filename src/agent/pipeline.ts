@@ -37,7 +37,9 @@ const toLocatable = (e: EventRow): Locatable & { row: EventRow } => ({
 
 function supportsFor(eventId: number): Support[] {
   return db.query<{ domain: string; reported_at: string }, [number]>(`
-    SELECT s.domain, COALESCE(s.published_at, o.extracted_at) AS reported_at
+    -- Age counts from when discovery last saw the source, not its publish date: closures are
+    -- announced days ahead, and an official page that is still up is still current.
+    SELECT s.domain, COALESCE(s.fetched_at, o.extracted_at) AS reported_at
     FROM observations o JOIN sources s ON s.id = o.source_id WHERE o.event_id = ?`).all(eventId)
     .map((r) => ({ domain: r.domain, weight: domainWeight(r.domain, area.domainWeights), reportedAt: r.reported_at }));
 }

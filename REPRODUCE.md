@@ -38,7 +38,7 @@ With the server running (no browser needed):
 set -e
 BASE=${BASE:-http://localhost:3000}
 
-for p in / /app.js /styles.css /api/health /api/area; do
+for p in / /map.html /app.js /media/demo.mp4 /api/health /api/area; do
   echo "$p -> $(curl -s -o /dev/null -w '%{http_code}' "$BASE$p")"        # expect 200
 done
 

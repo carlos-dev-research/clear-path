@@ -6,13 +6,13 @@ Demo case: G20 Summit road closures in Miami-Dade (Dec 10–16, 2026). How it wo
 
 ## Demo
 
-![The agent builds the map](docs/media/demo.gif)
+![The landing page, then the agent building the map](docs/media/demo.gif)
 
-**Video (~25 s):** [docs/media/demo.mp4](docs/media/demo.mp4). The agent scans Doral, the airport, Downtown and Coconut Grove; events appear as it goes. Scanning is sped up 10×.
+**Video (~55 s):** [docs/media/demo.mp4](docs/media/demo.mp4). A tour of the landing page, then **Open the live map**: the agent scans Doral, the airport, Downtown and Coconut Grove, and closures appear as it goes (scanning sped up 10×). It ends on a closure with its sources.
 
-| Agent starts | After 4 zones | A closure and its sources |
+| Landing page | After 4 zones | A closure and its sources |
 |---|---|---|
-| ![](docs/media/01-agent-starts.png) | ![](docs/media/05-after-zone-4.png) | ![](docs/media/06-sample-event.png) |
+| ![](docs/media/01-landing.png) | ![](docs/media/07-after-zone-4.png) | ![](docs/media/sample-popup.png) |
 
 The demo script and acceptance test are in [DEMO.md](DEMO.md). `bun run capture` records screenshots, a video and a GIF into [docs/media/](docs/media/). To run from a fresh clone, with pinned versions, a smoke test and known risks, see [REPRODUCE.md](REPRODUCE.md).
 
@@ -21,7 +21,7 @@ The demo script and acceptance test are in [DEMO.md](DEMO.md). `bun run capture`
 ```bash
 cp .env.example .env      # set ANTHROPIC_API_KEY, TAVILY_API_KEY, and GOOGLE_MAPS_API_KEY (optional, better locations)
 bun install
-bun run dev               # http://localhost:3000
+bun run dev               # http://localhost:3000 (landing page) and /map.html (the map)
 ```
 
 On first start the agent seeds the map by scanning every zone once (about 1 s apart), then rotates zones every `SCAN_INTERVAL_SEC`.

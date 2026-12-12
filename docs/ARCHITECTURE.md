@@ -104,7 +104,7 @@ If several events match, the nearest wins.
 
 ### Confidence
 
-Each source counts as a noisy signal, weighted by how much we trust its domain and how recent it is:
+Each source counts as a noisy signal, weighted by how much we trust its domain and how recently the agent last found it online (not its publish date: closures are announced days ahead):
 
 ```
 p(source)  = domain weight × e^(−age in hours / 12)

@@ -95,6 +95,7 @@ p_i        = w_domain(i) * recency_i
 confidence = 1 - Π_i (1 - p_i)                # 0..1
 ```
 
+- `age_hours_i` counts from when discovery **last saw** the source (`sources.fetched_at`, refreshed every time a search returns it), not from its publish date. Closures are announced days ahead; decaying by publish date made a closure confirmed by 5 official and news sources score 12 %. Sources that stop appearing in search results still fade.
 - Repeated observations from the **same domain** only count once (keep the max `p_i`). This stops one outlet from inflating the score.
 - The UI shows `high` (≥0.8), `medium` (≥0.5) and `low` (<0.5) as marker opacity.
 
@@ -342,6 +343,8 @@ Enable `PRAGMA journal_mode = WAL;` so the API can read while the scheduler writ
 ---
 
 ## 11. UI (`public/`)
+
+- **Landing page** (`index.html` + `landing.css`) at `/`: the pitch for judges (problem, how the agent works, sources on every pin, reuse beyond the G20), the demo video from `docs/media/` (served at `/media/`), a live line from `/api/events` and `/api/runs`, and **Open the live map**. Logo and images in `public/img/`. The map itself lives at `/map.html`.
 
 - **Layout:** a full-height Leaflet map on the left and a 360 px sidebar on the right.
 - **Map:**

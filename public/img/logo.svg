@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-label="ClearPath">
+  <rect width="64" height="64" rx="12" fill="#0B6E4F"/>
+  <rect x="3" y="3" width="58" height="58" rx="9.5" fill="none" stroke="#fff" stroke-width="2"/>
+  <path d="M32 56 V47 C32 40 47 41 47 31 C47 22 32 23 32 16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <path d="M32 6 L24.5 17 H39.5 Z" fill="#fff"/>
+  <circle cx="23" cy="31" r="7.5" fill="#D62728" stroke="#fff" stroke-width="2"/>
+  <rect x="18" y="29.4" width="10" height="3.2" rx="1" fill="#fff"/>
+  <text x="80" y="45" font-family="Overpass, 'Highway Gothic', Arial, sans-serif" font-weight="800" font-size="38" letter-spacing="-0.5" fill="#14213D">ClearPath</text>
+</svg>

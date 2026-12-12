@@ -80,6 +80,12 @@ export async function discover(zone: ZoneRow, scanCount: number, runId: number, 
   // Skip pages we have already processed with identical content.
   const seen = db.query<{ content_hash: string }, [string]>("SELECT content_hash FROM sources WHERE url = ?");
   const fresh = [...hits.values()].filter((h) => seen.get(h.url)?.content_hash !== sha1(h.content));
+  // Still online and still found by search: that is what keeps a source current for scoring (§4.2).
+  if (persist) {
+    const touch = db.prepare("UPDATE sources SET fetched_at = ? WHERE url = ?");
+    const seenAt = nowIso();
+    for (const h of hits.values()) if (!fresh.includes(h)) touch.run(seenAt, h.url);
+  }
 
   // Pull full text for a few high-authority pages whose snippet looks specific.
   const full = new Map<string, string>();

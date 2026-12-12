@@ -5,6 +5,7 @@ body { display: flex; }
 #sidebar { width: 360px; height: 100vh; overflow-y: auto; padding: 14px 16px; background: #f7f8fa; border-left: 1px solid #dde1e7; display: flex; flex-direction: column; gap: 12px; }
 h1 { font-size: 18px; margin: 0; }
 h1 span { color: #5b6472; font-weight: 500; }
+h1 .home { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; vertical-align: -4px; }
 h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #5b6472; margin: 0 0 6px; }
 .live { color: #5b6472; font-size: 12px; margin-top: 2px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #1aa260; animation: blink 2s infinite; }

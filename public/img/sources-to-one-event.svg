@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img"
+     aria-label="Six articles reporting the same Turnpike closure become one event on the map with six sources">
+  <style>
+    .src { font: 600 15px Overpass, Arial, sans-serif; fill: #14213D; }
+    .chip { fill: #fff; stroke: #14213D; stroke-width: 1.5; }
+    .line { fill: none; stroke: #14213D; stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+    .t1 { font: 800 20px Overpass, Arial, sans-serif; fill: #14213D; }
+    .t2 { font: 400 15px Overpass, Arial, sans-serif; fill: #3B4660; }
+  </style>
+  <!-- The same closure, as six sites published it (real sources from the demo run). -->
+  <g>
+    <rect class="chip" x="8" y="14"  width="236" height="38" rx="6"/><text class="src" x="24" y="38">miamidade.gov</text>
+    <rect class="chip" x="8" y="70"  width="236" height="38" rx="6"/><text class="src" x="24" y="94">mdso.com (Sheriff's Office)</text>
+    <rect class="chip" x="8" y="126" width="236" height="38" rx="6"/><text class="src" x="24" y="150">nbcmiami.com</text>
+    <rect class="chip" x="8" y="182" width="236" height="38" rx="6"/><text class="src" x="24" y="206">cbsnews.com</text>
+    <rect class="chip" x="8" y="238" width="236" height="38" rx="6"/><text class="src" x="24" y="262">nbcmiami.com, 2nd article</text>
+    <rect class="chip" x="8" y="294" width="236" height="38" rx="6"/><text class="src" x="24" y="318">caribbeannationalweekly.com</text>
+  </g>
+  <g>
+    <path class="line" d="M244 33  C 340 33  360 180 440 180"/>
+    <path class="line" d="M244 89  C 330 89  360 180 440 180"/>
+    <path class="line" d="M244 145 C 320 145 360 180 440 180"/>
+    <path class="line" d="M244 201 C 320 201 360 180 440 180"/>
+    <path class="line" d="M244 257 C 330 257 360 180 440 180"/>
+    <path class="line" d="M244 313 C 340 313 360 180 440 180"/>
+  </g>
+  <!-- One event: a closure marker, like on the map. -->
+  <circle cx="462" cy="180" r="22" fill="#D62728" stroke="#fff" stroke-width="4"/>
+  <circle cx="462" cy="180" r="32" fill="none" stroke="#D62728" stroke-width="2" opacity=".35"/>
+  <text class="t1" x="506" y="164">Florida's Turnpike</text>
+  <text class="t1" x="506" y="188">closed, Dec 14</text>
+  <text class="t2" x="506" y="214">1 event, 6 sources,</text>
+  <text class="t2" x="506" y="234">each with its quote</text>
+</svg>

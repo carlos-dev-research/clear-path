@@ -1,6 +1,6 @@
 # DEMO.md: demo script (acceptance test)
 
-Setup: build the map first (`bun run reset && bun run dev`, then wait until every zone in the activity feed shows ✅, about 5 minutes), and keep the server running. Open http://localhost:3000.
+Setup: build the map first (`bun run reset && bun run dev`, then wait until every zone in the activity feed shows ✅, about 5 minutes), and keep the server running. Open http://localhost:3000 and click **Open the live map** (or go straight to http://localhost:3000/map.html).
 
 ---
 
@@ -42,14 +42,17 @@ bun run capture              # ~3 minutes; spends about 16 Tavily credits plus a
 bun run capture --zones 6    # scan more zones before stopping
 ```
 
-[`scripts/capture-demo.ts`](scripts/capture-demo.ts) needs no running server: it starts its own on an **empty** demo database (`data/demo.db`, port 3100), so your own map is never touched. A headless Chromium records one screen while the agent scans the first zones and events appear, then the clip ends on the best-corroborated event's popup. Output in [`docs/media/`](docs/media/):
+[`scripts/capture-demo.ts`](scripts/capture-demo.ts) needs no running server: it starts its own on an **empty** demo database (`data/demo.db`, port 3100, scheduler off), so your own map is never touched. A headless Chromium tours the landing page, clicks **Open the live map**, starts one scan per zone (like **Scan now**) while events appear, and ends on the best-corroborated event's popup. Output in [`docs/media/`](docs/media/):
 
 | File | What |
 |---|---|
-| `01-agent-starts.png` | Empty map, first scan starting |
-| `02…05-after-zone-N.png` | The map after each zone finishes |
-| `06-sample-event.png` | Popup of the event with the most sources |
-| `demo.mp4` | The whole clip (~25 s): scanning played 10× faster, the popup at normal speed |
+| `01-landing.png`, `02-landing-how-it-works.png` | The landing page |
+| `03-agent-starts.png` | Empty map, first scan starting |
+| `04…07-after-zone-N.png` | The map after each zone finishes |
+| `08-sample-event.png` | Popup of the event with the most sources |
+| `sample-popup.png` | That popup alone (used on the landing page and README) |
+| `demo.mp4` | The whole clip (~55 s): landing and popup at normal speed, scanning 10× faster |
+| `demo-map.mp4` | Only the map part, for the landing page's hero |
 | `demo.gif` | The same clip for the README (720 px) |
 
 Needs `ffmpeg` on the PATH and, once per machine, `bunx playwright install chromium`.

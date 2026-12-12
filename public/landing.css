@@ -1,0 +1,156 @@
+/* ClearPath landing: road-sign vernacular. Sign green for actions, closure red and
+   work-zone orange as on the map, Overpass (modeled on US highway lettering) throughout. */
+:root {
+  --sign: #0B6E4F;        /* highway sign green: actions, brand */
+  --sign-dark: #08553D;
+  --closure: #D62728;     /* same red as closures on the map */
+  --work: #F28C28;        /* work-zone orange, same as lane closures on the map */
+  --ink: #14213D;         /* map-label navy for text */
+  --muted: #3B4660;
+  --concrete: #E8ECEF;    /* page ground */
+  --white: #FFFFFF;
+  --measure: 34rem;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--concrete);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 Overpass, "Highway Gothic", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+img, video { max-width: 100%; height: auto; display: block; }
+a { color: var(--sign); }
+a:focus-visible, .btn:focus-visible { outline: 3px solid var(--work); outline-offset: 3px; }
+
+h1, h2, h3 { margin: 0; color: var(--ink); }
+h1 { font-weight: 900; font-size: clamp(2.4rem, 5.2vw, 4.25rem); line-height: 1.02; letter-spacing: -0.02em; }
+h2 { font-weight: 800; font-size: clamp(1.6rem, 3vw, 2.25rem); line-height: 1.12; letter-spacing: -0.01em; }
+h3 { font-weight: 800; font-size: 1.25rem; line-height: 1.25; }
+p { margin: 0; }
+
+/* ---------- top bar ---------- */
+.top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1rem clamp(1.25rem, 4vw, 3rem);
+}
+.brand { display: flex; align-items: center; gap: .65rem; text-decoration: none; color: var(--ink); font-weight: 900; font-size: 1.4rem; letter-spacing: -0.01em; }
+
+/* ---------- buttons: shaped like a highway sign, white inner rule ---------- */
+.btn {
+  display: inline-block;
+  padding: .85rem 1.5rem .75rem;
+  background: var(--sign); color: var(--white);
+  font-weight: 800; font-size: 1.1rem; text-decoration: none;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--sign), inset 0 0 0 4px var(--white);
+}
+.btn:hover { background: var(--sign-dark); box-shadow: inset 0 0 0 2px var(--sign-dark), inset 0 0 0 4px var(--white); }
+.btn-small { padding: .6rem 1rem .5rem; font-size: .95rem; }
+.link { font-weight: 700; text-underline-offset: 4px; }
+
+/* ---------- hero ---------- */
+.hero {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4rem); align-items: center;
+  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4.5rem);
+  max-width: 88rem; margin: 0 auto;
+}
+.hero-text { max-width: var(--measure); }
+.lede { margin-top: 1.5rem; font-size: 1.2rem; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 1.75rem; margin-top: 2rem; }
+.live { display: flex; align-items: center; gap: .6rem; margin-top: 1.75rem; font-size: .95rem; color: var(--muted); }
+.dot { width: .6rem; height: .6rem; border-radius: 50%; background: #1AA260; flex: none; animation: blink 2s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+.hero-demo { margin: 0; }
+.frame { background: var(--white); border-radius: 10px; overflow: hidden; border: 1px solid #C9D0D6; box-shadow: 0 24px 48px -24px rgba(20, 33, 61, .45); }
+.frame-bar { display: flex; align-items: center; gap: .4rem; padding: .55rem .8rem; background: #F4F6F8; border-bottom: 1px solid #DDE2E7; font-size: .8rem; color: #6A7489; }
+.frame-bar i { width: .6rem; height: .6rem; border-radius: 50%; background: #CBD2D9; }
+.frame-bar span { margin-left: .6rem; }
+.hero-demo video { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #DDE2E7; }
+.hero-demo figcaption { margin-top: .75rem; font-size: .9rem; color: var(--muted); }
+
+/* ---------- the one bold element: a work-zone barricade ---------- */
+.barricade {
+  height: 2.25rem;
+  background: repeating-linear-gradient(-45deg, var(--work) 0 1.6rem, var(--white) 1.6rem 3.2rem);
+  border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink);
+}
+
+/* ---------- content sections ---------- */
+main > section:not(.hero) { padding: clamp(3rem, 7vw, 6rem) clamp(1.25rem, 4vw, 3rem); max-width: 80rem; margin: 0 auto; }
+
+.problem, .proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+.col-text { max-width: var(--measure); }
+.col-text h2 + p { margin-top: 1.25rem; }
+.col-text p + p { margin-top: 1rem; }
+.shot { justify-self: center; max-width: min(100%, 26rem); border-radius: 8px; border: 1px solid #C9D0D6; box-shadow: 0 18px 36px -22px rgba(20, 33, 61, .45); }
+
+.facts { margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.facts li { position: relative; padding-left: 1.75rem; margin-top: .8rem; }
+.facts li::before { /* a small closure marker as the bullet, the map's own symbol */
+  content: ""; position: absolute; left: 0; top: .45rem; width: .8rem; height: .8rem; border-radius: 50%;
+  background: var(--closure); box-shadow: 0 0 0 2px var(--white), 0 0 0 3px var(--closure);
+}
+
+/* ---------- how it works: a road with five stops ---------- */
+.how h2 { max-width: var(--measure); }
+.route {
+  --road: 14px;
+  position: relative; list-style: none; counter-reset: stop;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.75rem;
+  margin: 3rem 0 0; padding: 0;
+}
+.route::before { /* the road: asphalt with a dashed white center line */
+  content: ""; position: absolute; left: 0; right: 0; top: calc(1.4rem - var(--road) / 2); height: var(--road);
+  background:
+    repeating-linear-gradient(90deg, var(--white) 0 18px, transparent 18px 34px) center / 100% 2px no-repeat,
+    #2B2F36;
+  border-radius: var(--road);
+}
+.route li { position: relative; counter-increment: stop; padding-top: 4rem; }
+.route li::before { /* the stop: a route marker with its number */
+  content: counter(stop);
+  position: absolute; top: 0; left: 0; width: 2.8rem; height: 2.8rem;
+  display: grid; place-items: center;
+  background: var(--sign); color: var(--white); font-weight: 900; font-size: 1.2rem;
+  border-radius: 8px; box-shadow: inset 0 0 0 2px var(--sign), inset 0 0 0 4px var(--white);
+}
+.route h3 { margin-bottom: .5rem; }
+.route p { font-size: .98rem; color: var(--muted); }
+.route strong { color: var(--ink); }
+
+/* ---------- ready for anything ---------- */
+.ready { background: var(--white); border-radius: 14px; }
+main > section.ready { max-width: 76rem; margin-top: 1rem; margin-bottom: 1rem; }
+.ready h2 { max-width: 40rem; }
+.ready-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; margin-top: 2.5rem; }
+.ready-grid h3 { padding-top: 1rem; border-top: 4px solid var(--work); margin-bottom: .5rem; }
+.ready-grid p { color: var(--muted); }
+
+/* ---------- closing ---------- */
+.cta { text-align: center; }
+.cta h2 { margin-bottom: 1.75rem; }
+.built { margin: 2rem auto 0; max-width: 36rem; color: var(--muted); font-size: .95rem; }
+
+.foot { padding: 2rem clamp(1.25rem, 4vw, 3rem) 3rem; border-top: 1px solid #CBD2D9; color: var(--muted); font-size: .88rem; text-align: center; }
+.foot p + p { margin-top: .5rem; }
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 960px) {
+  .hero, .problem, .proof { grid-template-columns: minmax(0, 1fr); }
+  .proof .shot { order: 2; }
+  .route { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-left: 4rem; }
+  .route::before { left: calc(1.4rem - var(--road) / 2); right: auto; top: 0; bottom: 0; width: var(--road); height: auto;
+    background: repeating-linear-gradient(180deg, var(--white) 0 18px, transparent 18px 34px) center / 2px 100% no-repeat, #2B2F36; }
+  .route li { padding-top: 0; }
+  .route li::before { left: -4rem; }
+  .ready-grid { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .dot { animation: none; }
+}

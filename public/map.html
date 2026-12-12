@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClearPath: live map</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="map"></div>
+  <aside id="sidebar">
+    <header>
+      <h1><a class="home" href="/" title="About ClearPath"><img src="img/mark.svg" alt="" width="26" height="26">ClearPath</a> <span id="area-name"></span></h1>
+      <div class="live"><span class="dot"></span> <span id="updated">connecting…</span></div>
+    </header>
+
+    <section class="filters">
+      <div id="type-filters"></div>
+      <div class="status-toggle" role="radiogroup">
+        <label><input type="radio" name="status" value="active"> Active</label>
+        <label><input type="radio" name="status" value="scheduled"> Scheduled</label>
+        <label><input type="radio" name="status" value="both" checked> Both</label>
+      </div>
+    </section>
+
+    <button id="scan-now">Scan now</button>
+
+    <section>
+      <h2>Agent activity</h2>
+      <ul id="feed"></ul>
+    </section>
+
+    <section>
+      <h2>Events <span id="event-count"></span></h2>
+      <ul id="events"></ul>
+      <details>
+        <summary>Unmapped / approximate <span id="approx-count"></span></summary>
+        <ul id="approx"></ul>
+      </details>
+    </section>
+
+    <footer>ClearPath summarizes public reports automatically and may be incomplete or wrong.
+      Always confirm with official sources before traveling.</footer>
+  </aside>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
