@@ -9,12 +9,12 @@ flowchart LR
     N["County, DOT, police and<br/>local news pages"] -.-> T["Tavily<br/>search + extract"]
     subgraph Server["ClearPath server (Bun, one laptop)"]
         S["Scheduler"] --> P["Pipeline"] --> DB[("SQLite")]
-        A["HTTP API (Hono)"] --> DB
+        DB --> A["HTTP API (Hono)"]
     end
     T --> P
     C["Claude<br/>reads the articles"] --> P
     G["Google Geocoding<br/>words → coordinates"] --> P
-    B["Browser<br/>Leaflet + OpenStreetMap"] -- "polls every 3 s" --> A
+    A -- "changes since cursor<br/>(polled every 3 s)" --> B["Browser<br/>Leaflet + OpenStreetMap"]
 ```
 
 Three loops run at once:
