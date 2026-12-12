@@ -1,0 +1,56 @@
+{
+  "id": "miami-dade",
+  "name": "Miami-Dade County, FL",
+  "timezone": "America/New_York",
+  "bbox": [-80.87, 25.14, -80.12, 25.98],
+  "center": [25.7617, -80.1918],
+  "zoom": 11,
+  "focus": "G20 Leaders' Summit, Dec 14–15, 2026, Trump National Doral",
+  "zones": [
+    { "id": "doral",       "name": "Doral", "city": "Doral",                       "center": [25.8195, -80.3553], "radiusKm": 5,  "priority": 3 },
+    { "id": "mia-airport", "name": "Miami International Airport", "city": "Miami", "center": [25.7959, -80.2870], "radiusKm": 4,  "priority": 3 },
+    { "id": "downtown",    "name": "Downtown Miami / Brickell", "city": "Miami",   "center": [25.7743, -80.1937], "radiusKm": 3,  "priority": 3 },
+    { "id": "grove",       "name": "Coconut Grove", "city": "Miami",               "center": [25.7270, -80.2414], "radiusKm": 3,  "priority": 2 },
+    { "id": "beach",       "name": "Miami Beach", "city": "Miami Beach",                 "center": [25.7907, -80.1300], "radiusKm": 5,  "priority": 2 },
+    { "id": "hialeah",     "name": "Hialeah", "city": "Hialeah",                     "center": [25.8576, -80.2781], "radiusKm": 5,  "priority": 1 },
+    { "id": "kendall",     "name": "Kendall", "city": "Kendall",                     "center": [25.6793, -80.3173], "radiusKm": 6,  "priority": 1 },
+    { "id": "north",       "name": "North Miami / Aventura", "city": "North Miami",      "center": [25.9420, -80.1420], "radiusKm": 6,  "priority": 1 },
+    { "id": "homestead",   "name": "Homestead", "city": "Homestead",                   "center": [25.4687, -80.4776], "radiusKm": 8,  "priority": 1 },
+    { "id": "countywide",  "name": "Miami-Dade highways (I-95, Turnpike, SR 836, US-1)", "city": "Miami", "center": [25.7617, -80.1918], "radiusKm": 30, "priority": 2 }
+  ],
+  "queryTemplates": [
+    "{zone} G20 summit road closures",
+    "{zone} road closures",
+    "{zone} lane closures detour",
+    "{zone} street flooding",
+    "{zone} power outage"
+  ],
+  "authoritativeDomains": ["miamidade.gov", "mdso.com", "fl511.com", "fdot.gov", "weather.gov",
+                           "nbcmiami.com", "local10.com", "wsvn.com", "miamiherald.com", "cbsnews.com"],
+  "domainWeights": {
+    "miamidade.gov": 1.0, "fdot.gov": 1.0, "fl511.com": 1.0, "weather.gov": 1.0, "cityofdoral.com": 1.0, "miamigov.com": 1.0,
+    "mdso.com": 0.95, "flhsmv.gov": 0.95,
+    "nbcmiami.com": 0.8, "local10.com": 0.8, "wsvn.com": 0.8, "cbsnews.com": 0.8, "miamiherald.com": 0.8,
+    "facebook.com": 0.3, "x.com": 0.3, "twitter.com": 0.3, "youtube.com": 0.3, "instagram.com": 0.3, "tiktok.com": 0.3
+  },
+  "interchanges": [
+    { "roads": ["Florida's Turnpike", "SR 836"],      "at": [25.78198, -80.38572] },
+    { "roads": ["Florida's Turnpike", "NW 41st St"],  "at": [25.81172, -80.38637] },
+    { "roads": ["Florida's Turnpike", "NW 25th St"],  "at": [25.79682, -80.38594] },
+    { "roads": ["Florida's Turnpike", "NW 12th St"],  "at": [25.78260, -80.38572] },
+    { "roads": ["SR 826", "SR 836"],                  "at": [25.78082, -80.32070] },
+    { "roads": ["SR 826", "NW 36th St"],              "at": [25.80933, -80.32127] },
+    { "roads": ["SR 826", "NW 25th St"],              "at": [25.79705, -80.32131] },
+    { "roads": ["SR 826", "NW 12th St"],              "at": [25.78262, -80.32092] }
+  ],
+  "roadAliases": {
+    "sr 836": "dolphin expy",
+    "sr 821": "florida turnpike",
+    "sr 91": "florida turnpike",
+    "turnpike": "florida turnpike",
+    "homestead extension of florida turnpike": "florida turnpike",
+    "hefft": "florida turnpike",
+    "sr 826": "palmetto expy",
+    "sr 112": "airport expy"
+  }
+}
